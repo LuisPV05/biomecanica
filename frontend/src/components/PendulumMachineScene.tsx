@@ -44,14 +44,7 @@ function Beam({
       dir.clone().normalize(),
     );
     return { mid: m, quat: q, len: l };
-  }, [
-    start.x,
-    start.y,
-    start.z,
-    end.x,
-    end.y,
-    end.z,
-  ]);
+  }, [start.x, start.y, start.z, end.x, end.y, end.z]);
 
   return (
     <mesh position={mid} quaternion={quat}>
@@ -118,20 +111,13 @@ export function PendulumMachineScene({
       new THREE.Vector3(0, 1, 0),
       n,
     );
-  }, [
-    params.pushDirLocal.x,
-    params.pushDirLocal.y,
-    params.pushDirLocal.z,
-  ]);
+  }, [params.pushDirLocal.x, params.pushDirLocal.y, params.pushDirLocal.z]);
 
   const plateCountPerSide = Math.max(
     1,
     Math.min(6, Math.round(params.platesMassKg / 20)),
   );
-  const plateIndices = Array.from(
-    { length: plateCountPerSide },
-    (_, i) => i,
-  );
+  const plateIndices = Array.from({ length: plateCountPerSide }, (_, i) => i);
 
   const FORCE_SCALE = 0.0009;
   const VEL_SCALE = 0.35;
@@ -161,7 +147,7 @@ export function PendulumMachineScene({
         <meshStandardMaterial color="#94a3b8" metalness={0.8} roughness={0.25} />
       </mesh>
 
-      {/* Asiento y respaldo fijos */}
+      {/* Asiento y respaldo */}
       <Beam start={v3(-0.22, 0.06, 0.55)} end={v3(-0.22, 0.50, 0.55)} thickness={0.07} color="#111827" />
       <Beam start={v3(0.22, 0.06, 0.55)} end={v3(0.22, 0.50, 0.55)} thickness={0.07} color="#111827" />
       <Beam start={v3(-0.22, 0.06, 0.78)} end={v3(-0.22, 0.90, 0.78)} thickness={0.07} color="#111827" />
@@ -175,7 +161,7 @@ export function PendulumMachineScene({
         <meshStandardMaterial color="#0f172a" roughness={0.85} />
       </mesh>
 
-      {/* Arco de recorrido del pedal y de las placas */}
+      {/* Arcos de recorrido */}
       <Line
         points={toTuples(footArc)}
         color="#22c55e"
@@ -194,18 +180,16 @@ export function PendulumMachineScene({
       />
       {showLabels && footArcEnd && (
         <Html
-          position={[footArcEnd.x, footArcEnd.y + 0.12, footArcEnd.z]}
+          position={[footArcEnd.x, footArcEnd.y + 0.08, footArcEnd.z]}
           center
-          distanceFactor={8}
           style={{ pointerEvents: 'none' }}
+          zIndexRange={[10, 0]}
         >
-          <div className="scene-mini-label scene-mini-label--green">
-            Recorrido del pedal (arco)
-          </div>
+          <div className="arc-label">Arco del pedal</div>
         </Html>
       )}
 
-      {/* Grupo móvil de la prensa */}
+      {/* Grupo móvil */}
       <group position={[pivot.x, pivot.y, pivot.z]} rotation={[params.thetaRad, 0, 0]}>
         <Beam start={v3(-0.21, 0, 0)} end={v3(-0.21, arm.y, arm.z)} thickness={0.085} color="#eab308" metalness={0.35} roughness={0.45} />
         <Beam start={v3(0.21, 0, 0)} end={v3(0.21, arm.y, arm.z)} thickness={0.085} color="#eab308" metalness={0.35} roughness={0.45} />
@@ -267,7 +251,7 @@ export function PendulumMachineScene({
         </mesh>
       </group>
 
-      {/* Flechas de fuerza */}
+      {/* Flechas */}
       <LabeledArrow
         origin={result.platePoint}
         vector={result.plateGravityVector}
@@ -276,7 +260,7 @@ export function PendulumMachineScene({
         label={`Peso placas: ${result.plateGravityN.toFixed(0)} N`}
         sublabel={`${params.platesMassKg.toFixed(0)} kg · m·g`}
         showLabel={showLabels}
-        labelOffset={v3(-0.35, -0.05, 0.05)}
+        labelOffset={v3(-0.28, -0.06, 0.05)}
       />
 
       <LabeledArrow
@@ -287,7 +271,7 @@ export function PendulumMachineScene({
         label={`Empuje piernas: ${result.userForceMagnitudeN.toFixed(0)} N`}
         sublabel={`${(result.userForceMagnitudeN / params.gravity).toFixed(1)} kgf${result.userForceScalarN < 0 ? ' · retorno' : ''}`}
         showLabel={showLabels}
-        labelOffset={v3(0.36, 0.10, 0)}
+        labelOffset={v3(0.28, 0.08, 0)}
       />
 
       <LabeledArrow
@@ -298,7 +282,7 @@ export function PendulumMachineScene({
         label={`Resistencia equiv.: ${result.effectiveResistanceN.toFixed(0)} N`}
         sublabel={`${result.effectiveResistanceKg.toFixed(1)} kg eq.`}
         showLabel={showLabels}
-        labelOffset={v3(-0.36, 0.06, 0)}
+        labelOffset={v3(-0.28, 0.06, 0)}
       />
 
       {showKinematics && (
@@ -310,7 +294,7 @@ export function PendulumMachineScene({
             color="#22d3ee"
             label={`v pie: ${Math.hypot(result.footVelocityVec.x, result.footVelocityVec.y, result.footVelocityVec.z).toFixed(2)} m/s`}
             showLabel={showLabels}
-            labelOffset={v3(0.25, 0.05, 0)}
+            labelOffset={v3(0.22, 0.05, 0)}
           />
           <LabeledArrow
             origin={result.footPoint}
@@ -319,7 +303,7 @@ export function PendulumMachineScene({
             color="#a78bfa"
             label={`a pie: ${Math.hypot(result.footAccelVec.x, result.footAccelVec.y, result.footAccelVec.z).toFixed(2)} m/s²`}
             showLabel={showLabels}
-            labelOffset={v3(0.25, -0.08, 0)}
+            labelOffset={v3(0.22, -0.08, 0)}
           />
         </>
       )}

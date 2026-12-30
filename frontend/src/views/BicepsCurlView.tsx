@@ -1,9 +1,12 @@
 import { useMemo, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
-import { OrbitControls } from '@react-three/drei';
 import { BicepsCurlScene } from '../components/BicepsCurlScene';
 import { TorqueChart } from '../components/TorqueChart';
+import { ZoomController, type ViewCommand } from '../components/ZoomController';
 import { defaultBicepsCurlParams } from '../physics/exercises/bicepsCurl';
+
+const INITIAL_CAMERA: [number, number, number] = [0.9, 1.5, 1.3];
+const INITIAL_TARGET: [number, number, number] = [0, 1.2, 0.1];
 
 export function BicepsCurlView() {
   const [angleDeg, setAngleDeg] = useState(
@@ -12,6 +15,10 @@ export function BicepsCurlView() {
   const [dumbbellMassKg, setDumbbellMassKg] = useState(
     defaultBicepsCurlParams.dumbbellMassKg,
   );
+  const [viewCommand, setViewCommand] = useState<ViewCommand | null>(null);
+
+  const sendViewCommand = (type: ViewCommand['type']) =>
+    setViewCommand({ type, nonce: Date.now() });
 
   const params = useMemo(
     () => ({
@@ -25,11 +32,46 @@ export function BicepsCurlView() {
   return (
     <main className="layout">
       <section className="viewport">
-        <Canvas camera={{ position: [0.9, 1.5, 1.3], fov: 45 }}>
-          <color attach="background" args={['#0b1020']} />
-          <BicepsCurlScene params={params} />
-          <OrbitControls target={[0, 1.2, 0.1]} />
-        </Canvas>
+        <div className="viewport-wrapper">
+          <Canvas camera={{ position: INITIAL_CAMERA, fov: 45 }}>
+            <color attach="background" args={['#0b1020']} />
+            <BicepsCurlScene params={params} />
+            <ZoomController
+              command={viewCommand}
+              initialCamera={INITIAL_CAMERA}
+              initialTarget={INITIAL_TARGET}
+              minDistance={0.8}
+              maxDistance={4}
+            />
+          </Canvas>
+
+          <div className="viewport-tools">
+            <button
+              type="button"
+              className="tool-btn"
+              title="Acercar"
+              onClick={() => sendViewCommand('in')}
+            >
+              +
+            </button>
+            <button
+              type="button"
+              className="tool-btn"
+              title="Alejar"
+              onClick={() => sendViewCommand('out')}
+            >
+              −
+            </button>
+            <button
+              type="button"
+              className="tool-btn tool-btn--wide"
+              title="Restablecer cámara"
+              onClick={() => sendViewCommand('reset')}
+            >
+              Reset
+            </button>
+          </div>
+        </div>
       </section>
 
       <aside className="panel">
@@ -60,8 +102,8 @@ export function BicepsCurlView() {
         <TorqueChart params={params} currentAngleDeg={angleDeg} />
 
         <p className="hint">
-          Arrastra para orbitar y usa la rueda para zoom. Las flechas muestran
-          las fuerzas aplicadas: rojo = mancuerna, naranja = antebrazo.
+          Arrastra para orbitar y usa la rueda o los botones + / − para zoom.
+          Rojo = mancuerna, naranja = antebrazo.
         </p>
       </aside>
     </main>

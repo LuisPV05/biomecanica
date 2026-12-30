@@ -31,15 +31,13 @@ export function LabeledArrow({
       new THREE.Vector3(),
       1,
       new THREE.Color(color).getHex(),
-      0.08,
-      0.04,
+      0.07,
+      0.035,
     );
   }, [color]);
 
   useEffect(() => {
-    return () => {
-      arrow.dispose();
-    };
+    return () => arrow.dispose();
   }, [arrow]);
 
   useLayoutEffect(() => {
@@ -57,8 +55,8 @@ export function LabeledArrow({
     arrow.position.set(origin.x, origin.y, origin.z);
     arrow.setDirection(dir);
 
-    const headLength = Math.min(0.14, Math.max(0.025, len * 0.22));
-    const headWidth = Math.min(0.07, Math.max(0.015, len * 0.11));
+    const headLength = Math.min(0.12, Math.max(0.025, len * 0.22));
+    const headWidth = Math.min(0.06, Math.max(0.014, len * 0.1));
     arrow.setLength(len, Math.min(headLength, len * 0.5), headWidth);
   }, [
     arrow,
@@ -71,7 +69,7 @@ export function LabeledArrow({
     scale,
   ]);
 
-  const labelPos = useMemo(() => {
+  const { labelPos, arrowLength } = useMemo(() => {
     const dir = new THREE.Vector3(vector.x, vector.y, vector.z);
     const len = dir.length() * scale;
     if (len > 1e-6) {
@@ -81,42 +79,29 @@ export function LabeledArrow({
     }
 
     const off = labelOffset ?? v3(0, 0, 0);
-    return v3(
-      origin.x + dir.x * len * 0.55 + off.x,
-      origin.y + dir.y * len * 0.55 + off.y,
-      origin.z + dir.z * len * 0.55 + off.z,
-    );
+    return {
+      arrowLength: len,
+      labelPos: v3(
+        origin.x + dir.x * len * 0.62 + off.x,
+        origin.y + dir.y * len * 0.62 + off.y,
+        origin.z + dir.z * len * 0.62 + off.z,
+      ),
+    };
   }, [origin, vector, scale, labelOffset]);
-
-  const arrowLength = Math.hypot(vector.x, vector.y, vector.z) * scale;
 
   return (
     <group>
       <primitive object={arrow} />
-      {showLabel && arrowLength > 0.02 && (label || sublabel) && (
+      {showLabel && arrowLength > 0.025 && (label || sublabel) && (
         <Html
           position={[labelPos.x, labelPos.y, labelPos.z]}
           center
-          distanceFactor={7}
           style={{ pointerEvents: 'none' }}
+          zIndexRange={[20, 0]}
         >
-          <div
-            style={{
-              background: 'rgba(2,6,23,0.90)',
-              border: `1px solid ${color}`,
-              color: '#e2e8f0',
-              borderRadius: 8,
-              padding: '4px 7px',
-              fontSize: 11,
-              lineHeight: 1.25,
-              whiteSpace: 'nowrap',
-              fontFamily: 'Inter, system-ui, sans-serif',
-            }}
-          >
-            {label && <div style={{ fontWeight: 700 }}>{label}</div>}
-            {sublabel && (
-              <div style={{ color: '#cbd5e1', fontSize: 10 }}>{sublabel}</div>
-            )}
+          <div className="arrow-label" style={{ borderColor: color }}>
+            {label && <div className="arrow-label__title">{label}</div>}
+            {sublabel && <div className="arrow-label__sub">{sublabel}</div>}
           </div>
         </Html>
       )}

@@ -21,8 +21,7 @@ function ForceArrow({ force }: { force: Force }) {
     const length = dir.length() * FORCE_SCALE;
     const unit = dir.clone().normalize();
     const color = new THREE.Color(force.color ?? '#ff4d4f').getHex();
-
-    return new THREE.ArrowHelper(unit, origin, length, color, 0.06, 0.03);
+    return new THREE.ArrowHelper(unit, origin, length, color, 0.05, 0.025);
   }, [force]);
 
   useEffect(() => () => arrow.dispose(), [arrow]);
@@ -64,11 +63,7 @@ export function BicepsCurlScene({ params }: { params: BicepsCurlParams }) {
       {[shoulder, elbow, wrist].map((joint) => (
         <mesh
           key={joint.id}
-          position={[
-            joint.position.x,
-            joint.position.y,
-            joint.position.z,
-          ]}
+          position={[joint.position.x, joint.position.y, joint.position.z]}
         >
           <sphereGeometry args={[0.025, 20, 20]} />
           <meshStandardMaterial
@@ -84,28 +79,21 @@ export function BicepsCurlScene({ params }: { params: BicepsCurlParams }) {
       <Html
         position={[
           elbow.position.x,
-          elbow.position.y + 0.12,
+          elbow.position.y + 0.08,
           elbow.position.z,
         ]}
         center
-        distanceFactor={8}
+        style={{ pointerEvents: 'none' }}
+        zIndexRange={[20, 0]}
       >
-        <div
-          style={{
-            background: 'rgba(15,23,42,0.9)',
-            border: '1px solid #334155',
-            borderRadius: 8,
-            padding: '6px 8px',
-            color: '#e2e8f0',
-            fontSize: 12,
-            whiteSpace: 'nowrap',
-          }}
-        >
-          τ músculo: {muscleTorqueAlongAxis.toFixed(1)} N·m
-          <br />
-          τ ext: {externalTorqueAlongAxis.toFixed(1)} N·m
-          <br />
-          brazo: {effectiveMomentArmM.toFixed(3)} m
+        <div className="arrow-label" style={{ borderColor: '#4da3ff' }}>
+          <div className="arrow-label__title">
+            τ músculo: {muscleTorqueAlongAxis.toFixed(1)} N·m
+          </div>
+          <div className="arrow-label__sub">
+            τ ext: {externalTorqueAlongAxis.toFixed(1)} N·m · brazo:{' '}
+            {effectiveMomentArmM.toFixed(3)} m
+          </div>
         </div>
       </Html>
     </>
