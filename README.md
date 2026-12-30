@@ -1,18 +1,18 @@
-# Biomecánica del Ejercicio — TFG
+# Biomecánica del Ejercicio — TFG (3D)
 
-Simulador web interactivo para visualizar la biomecánica, cinemática y cinética
-del ejercicio físico en peso libre, mancuernas, poleas y máquinas.
+Simulador web 3D interactivo para visualizar biomecánica, cinemática y cinética
+del ejercicio en peso libre, mancuernas, poleas y máquinas.
 
 ## Stack
-- **Frontend:** React + TypeScript + Vite + D3.js + SVG/Canvas
-- **Backend:** FastAPI (Python) + SQLite/JSON
-- **Física:** Motor 2D propio (torque articular, brazos de palanca, trabajo, potencia, energía)
-- **Testing:** Vitest (frontend/física) + Pytest (backend)
+- **Frontend:** React + TypeScript + Vite + Three.js + @react-three/fiber + @react-three/drei + D3.js
+- **Backend:** FastAPI (Python)
+- **Física:** motor 3D propio basado en vectores, pares y ejes articulares
+- **Testing:** Vitest (física/frontend) + Pytest (backend)
 
 ## Estructura
-- `frontend/` — Aplicación web interactiva
-- `backend/` — API de catálogo, persistencia y generación de informes
-- `docs/` — Memoria técnica y modelo biomecánico
+- `frontend/` — app web 3D interactiva
+- `backend/` — API de catálogo y persistencia
+- `docs/` — memoria técnica y modelo biomecánico
 
 ## Estado
-Fase 0 — Configuración inicial.
+Fase 1 — Motor 3D + curl de bíceps con mancuerna.
