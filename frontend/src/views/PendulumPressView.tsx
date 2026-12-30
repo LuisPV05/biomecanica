@@ -3,6 +3,7 @@ import { Canvas } from '@react-three/fiber';
 import { PendulumMachineScene } from '../components/PendulumMachineScene';
 import { PendulumResistanceChart } from '../components/PendulumResistanceChart';
 import { ZoomController, type ViewCommand } from '../components/ZoomController';
+import { SaveReportButton } from '../components/SaveReportButton';
 import {
   computePendulumCurve,
   computePendulumPressState,
@@ -38,10 +39,8 @@ export function PendulumPressView() {
 
   useEffect(() => {
     if (!isPlaying) return;
-
     let raf = 0;
     let last = performance.now();
-
     const tick = (now: number) => {
       const dt = Math.min((now - last) / 1000, 0.05);
       last = now;
@@ -49,7 +48,6 @@ export function PendulumPressView() {
       setPhase((p) => (p + omegaPhase * dt) % (2 * Math.PI));
       raf = requestAnimationFrame(tick);
     };
-
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, [isPlaying, cycleSec]);
@@ -103,6 +101,32 @@ export function PendulumPressView() {
 
   const kgf = result.userForceMagnitudeN / params.gravity;
 
+  const reportPayload = {
+    exerciseId: 'pendulum',
+    params: {
+      platesMassKg,
+      extraFootMassKg,
+      cycleSec,
+      s,
+    },
+    metrics: {
+      effectiveResistanceKg: result.effectiveResistanceKg,
+      effectiveResistanceN: result.effectiveResistanceN,
+      gravityTorqueNm: Math.abs(result.gravityTorqueX),
+      userForceMagnitudeN: result.userForceMagnitudeN,
+      userForceKg: kgf,
+      kineticEnergyJ: result.kineticEnergyJ,
+      deltaPotentialEnergyJ: result.deltaPotentialEnergyJ,
+      userWorkJ: result.userWorkJ,
+      powerW: result.powerW,
+    },
+    curve: curve.map((c) => ({
+      s: c.s,
+      effectiveResistanceKg: c.effectiveResistanceKg,
+      gravityTorqueNm: c.gravityTorqueNm,
+    })),
+  };
+
   return (
     <main className="layout">
       <section className="viewport viewport--pendulum">
@@ -125,158 +149,76 @@ export function PendulumPressView() {
           </Canvas>
 
           <div className="viewport-tools">
-            <button
-              type="button"
-              className="tool-btn"
-              title="Acercar"
-              onClick={() => sendViewCommand('in')}
-            >
-              +
-            </button>
-            <button
-              type="button"
-              className="tool-btn"
-              title="Alejar"
-              onClick={() => sendViewCommand('out')}
-            >
-              −
-            </button>
-            <button
-              type="button"
-              className="tool-btn tool-btn--wide"
-              title="Restablecer cámara"
-              onClick={() => sendViewCommand('reset')}
-            >
-              Reset
-            </button>
+            <button type="button" className="tool-btn" onClick={() => sendViewCommand('in')} title="Acercar">+</button>
+            <button type="button" className="tool-btn" onClick={() => sendViewCommand('out')} title="Alejar">−</button>
+            <button type="button" className="tool-btn tool-btn--wide" onClick={() => sendViewCommand('reset')} title="Restablecer">Reset</button>
           </div>
         </div>
       </section>
 
       <aside className="panel">
         <div className="controls-row">
-          <button
-            type="button"
-            className="btn btn--primary"
-            onClick={() => setIsPlaying((p) => !p)}
-          >
+          <button type="button" className="btn btn--primary" onClick={() => setIsPlaying((p) => !p)}>
             {isPlaying ? '⏸ Pausar vídeo' : '▶ Reproducir'}
           </button>
-
           <label className="toggle-row">
-            <input
-              type="checkbox"
-              checked={showLabels}
-              onChange={(e) => setShowLabels(e.target.checked)}
-            />
+            <input type="checkbox" checked={showLabels} onChange={(e) => setShowLabels(e.target.checked)} />
             Etiquetas
           </label>
-
           <label className="toggle-row">
-            <input
-              type="checkbox"
-              checked={showKinematics}
-              onChange={(e) => setShowKinematics(e.target.checked)}
-            />
+            <input type="checkbox" checked={showKinematics} onChange={(e) => setShowKinematics(e.target.checked)} />
             v / a
           </label>
         </div>
 
+        <SaveReportButton payload={reportPayload} filename="informe-pendulum.json" />
+
         <label>
           Recorrido manual: <strong>{fmt(s * 100, 0)}%</strong>
-          <input
-            type="range"
-            min={0}
-            max={1}
-            step={0.005}
-            value={s}
-            onChange={(e) => handleManualS(Number(e.target.value))}
-          />
+          <input type="range" min={0} max={1} step={0.005} value={s} onChange={(e) => handleManualS(Number(e.target.value))} />
         </label>
 
         <label>
           Duración del ciclo: <strong>{fmt(cycleSec, 1)} s</strong>
-          <input
-            type="range"
-            min={2}
-            max={8}
-            step={0.5}
-            value={cycleSec}
-            onChange={(e) => setCycleSec(Number(e.target.value))}
-          />
+          <input type="range" min={2} max={8} step={0.5} value={cycleSec} onChange={(e) => setCycleSec(Number(e.target.value))} />
         </label>
 
         <label>
           Peso de placas: <strong>{fmt(platesMassKg, 0)} kg</strong>
-          <input
-            type="range"
-            min={10}
-            max={200}
-            step={5}
-            value={platesMassKg}
-            onChange={(e) => setPlatesMassKg(Number(e.target.value))}
-          />
+          <input type="range" min={10} max={200} step={5} value={platesMassKg} onChange={(e) => setPlatesMassKg(Number(e.target.value))} />
         </label>
 
         <label>
-          Masa móvil extra en el pedal:{' '}
-          <strong>{fmt(extraFootMassKg, 0)} kg</strong>
-          <input
-            type="range"
-            min={0}
-            max={80}
-            step={5}
-            value={extraFootMassKg}
-            onChange={(e) => setExtraFootMassKg(Number(e.target.value))}
-          />
+          Masa móvil extra en el pedal: <strong>{fmt(extraFootMassKg, 0)} kg</strong>
+          <input type="range" min={0} max={80} step={5} value={extraFootMassKg} onChange={(e) => setExtraFootMassKg(Number(e.target.value))} />
         </label>
 
-        <PendulumResistanceChart
-          curve={curve}
-          currentS={s}
-          currentEffectiveKg={result.effectiveResistanceKg}
-        />
+        <PendulumResistanceChart curve={curve} currentS={s} currentEffectiveKg={result.effectiveResistanceKg} />
 
         <div className="stats-grid">
           <div className="stat-card">
             <span>Peso real placas</span>
-            <strong>
-              {fmt(platesMassKg, 0)} kg · {fmt(result.plateGravityN, 0)} N
-            </strong>
+            <strong>{fmt(platesMassKg, 0)} kg · {fmt(result.plateGravityN, 0)} N</strong>
           </div>
           <div className="stat-card">
             <span>Resistencia equivalente</span>
-            <strong>
-              {fmt(result.effectiveResistanceKg, 1)} kg eq. ·{' '}
-              {fmt(result.effectiveResistanceN, 0)} N
-            </strong>
+            <strong>{fmt(result.effectiveResistanceKg, 1)} kg eq. · {fmt(result.effectiveResistanceN, 0)} N</strong>
           </div>
           <div className="stat-card">
             <span>Par gravitatorio</span>
             <strong>{fmt(Math.abs(result.gravityTorqueX), 1)} N·m</strong>
           </div>
           <div className="stat-card">
-            <span>
-              {result.userForceScalarN >= 0
-                ? 'Empuje piernas'
-                : 'Fuerza piernas (retorno)'}
-            </span>
-            <strong>
-              {fmt(result.userForceMagnitudeN, 0)} N · {fmt(kgf, 1)} kgf
-            </strong>
+            <span>{result.userForceScalarN >= 0 ? 'Empuje piernas' : 'Fuerza piernas (retorno)'}</span>
+            <strong>{fmt(result.userForceMagnitudeN, 0)} N · {fmt(kgf, 1)} kgf</strong>
           </div>
           <div className="stat-card">
             <span>Brazo placas (z) / brazo pedal</span>
-            <strong>
-              {fmt(result.plateHorizontalArmM, 3)} m /{' '}
-              {fmt(result.effectiveLeverArmM, 3)} m
-            </strong>
+            <strong>{fmt(result.plateHorizontalArmM, 3)} m / {fmt(result.effectiveLeverArmM, 3)} m</strong>
           </div>
           <div className="stat-card">
             <span>ω / α</span>
-            <strong>
-              {fmt(omegaRadS, 2)} rad/s · {fmt(alphaRadS2, 2)} rad/s²
-            </strong>
+            <strong>{fmt(omegaRadS, 2)} rad/s · {fmt(alphaRadS2, 2)} rad/s²</strong>
           </div>
           <div className="stat-card">
             <span>Energía cinética K</span>
@@ -297,19 +239,10 @@ export function PendulumPressView() {
         </div>
 
         <div className="equation-box">
-          <div>
-            <strong>Modelo:</strong> τ<sub>pierna</sub> = I·α − τ
-            <sub>gravedad</sub>
-          </div>
-          <div>
-            F<sub>empuje</sub> = τ<sub>pierna</sub> / d<sub>pedal</sub>
-          </div>
-          <div>
-            Peso equivalente = |τ<sub>gravedad</sub>| / (g · d<sub>pedal</sub>)
-          </div>
-          <div>
-            Teorema de las fuerzas vivas: W<sub>piernas</sub> = ΔK + ΔU
-          </div>
+          <div><strong>Modelo:</strong> τ<sub>pierna</sub> = I·α − τ<sub>gravedad</sub></div>
+          <div>F<sub>empuje</sub> = τ<sub>pierna</sub> / d<sub>pedal</sub></div>
+          <div>Peso equivalente = |τ<sub>gravedad</sub>| / (g · d<sub>pedal</sub>)</div>
+          <div>Teorema de las fuerzas vivas: W<sub>piernas</sub> = ΔK + ΔU</div>
           <div className="hint">
             Flechas: rojo = peso placas (N); naranja = empuje piernas (N / kgf);
             azul = resistencia equivalente (N / kg eq.). Longitud ∝ fuerza.

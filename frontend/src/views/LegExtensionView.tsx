@@ -3,13 +3,13 @@ import { Canvas } from '@react-three/fiber';
 import { LegExtensionScene } from '../components/LegExtensionScene';
 import { LegExtensionChart } from '../components/LegExtensionChart';
 import { ZoomController, type ViewCommand } from '../components/ZoomController';
+import { SaveReportButton } from '../components/SaveReportButton';
 import {
   computeLegExtensionCurve,
   computeLegExtensionState,
   defaultLegExtensionParams,
   type LegExtensionParams,
 } from '../physics/legExtension';
-import { downloadJsonReport, saveReport } from '../api/client';
 
 const fmt = (n: number, digits = 1) =>
   n.toLocaleString('es-ES', {
@@ -29,7 +29,6 @@ export function LegExtensionView() {
   const [showKinematics, setShowKinematics] = useState(false);
   const [showLabels, setShowLabels] = useState(true);
   const [viewCommand, setViewCommand] = useState<ViewCommand | null>(null);
-  const [saveStatus, setSaveStatus] = useState<string>('');
 
   const sendViewCommand = (type: ViewCommand['type']) =>
     setViewCommand({ type, nonce: Date.now() });
@@ -87,43 +86,6 @@ export function LegExtensionView() {
     setPhase(Math.acos(Math.min(1, Math.max(-1, 1 - 2 * clamped))));
   };
 
-  const handleSaveReport = async () => {
-    const payload = {
-      exerciseId: 'legext',
-      params: {
-        platesMassKg,
-        camAmplitudeM,
-        extensionDeg: result.extensionDeg,
-        omegaRadS,
-        alphaRadS2,
-      },
-      metrics: {
-        effectiveResistanceKg: result.effectiveResistanceKg,
-        padForceMagnitudeN: result.padForceMagnitudeN,
-        muscleTorqueNm: result.muscleTorqueMagnitudeNm,
-        kineticEnergyJ: result.kineticEnergyJ,
-        deltaPotentialEnergyJ: result.deltaPotentialEnergyJ,
-        userWorkJ: result.userWorkJ,
-        powerW: result.powerW,
-        camRadiusM: result.camRadiusM,
-      },
-      curve: curve.map((c) => ({
-        extensionDeg: c.extensionDeg,
-        effectiveResistanceKg: c.effectiveResistanceKg,
-        camRadiusM: c.camRadiusM,
-      })),
-    };
-
-    setSaveStatus('Guardando...');
-    const saved = await saveReport(payload);
-    if (saved) {
-      setSaveStatus(`Informe guardado en backend (ID ${saved.id})`);
-    } else {
-      downloadJsonReport('informe-leg-extension.json', payload);
-      setSaveStatus('Backend no disponible: descargado JSON local');
-    }
-  };
-
   return (
     <main className="layout">
       <section className="viewport viewport--pendulum">
@@ -168,10 +130,35 @@ export function LegExtensionView() {
           </label>
         </div>
 
-        <button type="button" className="btn" onClick={handleSaveReport}>
-          💾 Guardar informe
-        </button>
-        {saveStatus && <div className="hint">{saveStatus}</div>}
+        <SaveReportButton
+          payload={{
+            exerciseId: 'legext',
+            params: {
+              platesMassKg,
+              camAmplitudeM,
+              extensionDeg: result.extensionDeg,
+              omegaRadS,
+              alphaRadS2,
+            },
+            metrics: {
+              effectiveResistanceKg: result.effectiveResistanceKg,
+              padForceMagnitudeN: result.padForceMagnitudeN,
+              muscleTorqueNm: result.muscleTorqueMagnitudeNm,
+              kineticEnergyJ: result.kineticEnergyJ,
+              deltaPotentialEnergyJ: result.deltaPotentialEnergyJ,
+              userWorkJ: result.userWorkJ,
+              powerW: result.powerW,
+              camRadiusM: result.camRadiusM,
+            },
+            curve: curve.map((c) => ({
+              s: c.s,
+              extensionDeg: c.extensionDeg,
+              effectiveResistanceKg: c.effectiveResistanceKg,
+              camRadiusM: c.camRadiusM,
+            })),
+          }}
+          filename="informe-legext.json"
+        />
 
         <label>
           Recorrido manual: <strong>{fmt(s * 100, 0)}%</strong>

@@ -3,6 +3,7 @@ import { Canvas } from '@react-three/fiber';
 import { LatPulldownScene } from '../components/LatPulldownScene';
 import { PulleyResistanceChart } from '../components/PulleyResistanceChart';
 import { ZoomController, type ViewCommand } from '../components/ZoomController';
+import { SaveReportButton } from '../components/SaveReportButton';
 import {
   computeLatPulldownCurve,
   computeLatPulldownState,
@@ -106,103 +107,69 @@ export function LatPulldownView() {
           </Canvas>
 
           <div className="viewport-tools">
-            <button
-              type="button"
-              className="tool-btn"
-              onClick={() => sendViewCommand('in')}
-              title="Acercar"
-            >
-              +
-            </button>
-            <button
-              type="button"
-              className="tool-btn"
-              onClick={() => sendViewCommand('out')}
-              title="Alejar"
-            >
-              −
-            </button>
-            <button
-              type="button"
-              className="tool-btn tool-btn--wide"
-              onClick={() => sendViewCommand('reset')}
-              title="Restablecer cámara"
-            >
-              Reset
-            </button>
+            <button type="button" className="tool-btn" onClick={() => sendViewCommand('in')} title="Acercar">+</button>
+            <button type="button" className="tool-btn" onClick={() => sendViewCommand('out')} title="Alejar">−</button>
+            <button type="button" className="tool-btn tool-btn--wide" onClick={() => sendViewCommand('reset')} title="Restablecer">Reset</button>
           </div>
         </div>
       </section>
 
       <aside className="panel">
         <div className="controls-row">
-          <button
-            type="button"
-            className="btn btn--primary"
-            onClick={() => setIsPlaying((p) => !p)}
-          >
+          <button type="button" className="btn btn--primary" onClick={() => setIsPlaying((p) => !p)}>
             {isPlaying ? '⏸ Pausar vídeo' : '▶ Reproducir'}
           </button>
-
           <label className="toggle-row">
-            <input
-              type="checkbox"
-              checked={showLabels}
-              onChange={(e) => setShowLabels(e.target.checked)}
-            />
+            <input type="checkbox" checked={showLabels} onChange={(e) => setShowLabels(e.target.checked)} />
             Etiquetas
           </label>
         </div>
 
+        <SaveReportButton
+          payload={{
+            exerciseId: 'pulldown',
+            params: { platesMassKg, cycleSec, s },
+            metrics: {
+              tensionN: result.tensionN,
+              tensionKg: result.tensionN / params.gravity,
+              cableTravelM: result.cableTravelM,
+              verticalComponentN: result.cableVerticalComponentN,
+              kineticEnergyJ: result.kineticEnergyJ,
+              deltaPotentialEnergyJ: result.deltaPotentialEnergyJ,
+              userWorkJ: result.userWorkJ,
+              powerW: result.powerW,
+            },
+            curve: curve.map((c) => ({
+              s: c.s,
+              tensionN: c.tensionN,
+              verticalComponentN: c.verticalComponentN,
+              effectiveKg: c.effectiveKg,
+            })),
+          }}
+          filename="informe-pulldown.json"
+        />
+
         <label>
           Recorrido manual: <strong>{fmt(s * 100, 0)}%</strong>
-          <input
-            type="range"
-            min={0}
-            max={1}
-            step={0.005}
-            value={s}
-            onChange={(e) => handleManualS(Number(e.target.value))}
-          />
+          <input type="range" min={0} max={1} step={0.005} value={s} onChange={(e) => handleManualS(Number(e.target.value))} />
         </label>
 
         <label>
           Duración del ciclo: <strong>{fmt(cycleSec, 1)} s</strong>
-          <input
-            type="range"
-            min={2}
-            max={6}
-            step={0.2}
-            value={cycleSec}
-            onChange={(e) => setCycleSec(Number(e.target.value))}
-          />
+          <input type="range" min={2} max={6} step={0.2} value={cycleSec} onChange={(e) => setCycleSec(Number(e.target.value))} />
         </label>
 
         <label>
           Peso de placas: <strong>{fmt(platesMassKg, 0)} kg</strong>
-          <input
-            type="range"
-            min={10}
-            max={150}
-            step={5}
-            value={platesMassKg}
-            onChange={(e) => setPlatesMassKg(Number(e.target.value))}
-          />
+          <input type="range" min={10} max={150} step={5} value={platesMassKg} onChange={(e) => setPlatesMassKg(Number(e.target.value))} />
         </label>
 
-        <PulleyResistanceChart
-          curve={curve}
-          currentS={s}
-          currentTensionKg={result.tensionN / params.gravity}
-        />
+        <PulleyResistanceChart curve={curve} currentS={s} currentTensionKg={result.tensionN / params.gravity} />
 
         <div className="stats-grid">
           <div className="stat-card">
             <span>Tensión del cable (constante)</span>
-            <strong>
-              {fmt(result.tensionN, 0)} N ·{' '}
-              {fmt(result.tensionN / params.gravity, 1)} kgf
-            </strong>
+            <strong>{fmt(result.tensionN, 0)} N · {fmt(result.tensionN / params.gravity, 1)} kgf</strong>
           </div>
           <div className="stat-card">
             <span>Componente vertical cable</span>
@@ -239,21 +206,11 @@ export function LatPulldownView() {
         </div>
 
         <div className="equation-box">
-          <div>
-            <strong>Polea ideal:</strong> T = (m<sub>placas</sub> + m
-            <sub>carro</sub>)·g = constante
-          </div>
-          <div>
-            F<sub>cable</sub> = T · u<sub>polea-barra</sub> (la dirección sí
-            cambia con el ángulo)
-          </div>
-          <div>
-            Trabajo placas: W = T · ΔL<sub>cable</sub> = ΔU + ΔK
-          </div>
+          <div><strong>Polea ideal:</strong> T = (m<sub>placas</sub> + m<sub>carro</sub>)·g = constante</div>
+          <div>F<sub>cable</sub> = T · u<sub>polea-barra</sub> (la dirección sí cambia con el ángulo)</div>
+          <div>Trabajo placas: W = T · ΔL<sub>cable</sub> = ΔU + ΔK</div>
           <div className="hint">
-            Verde discontinuo en la gráfica = tensión constante; azul = componente
-            vertical (lo que notas como “peso” hacia abajo). Flechas roja y azul
-            sobre la barra: cable vs. tracción del usuario.
+            Verde discontinuo en la gráfica = tensión constante; azul = componente vertical (lo que notas como “peso” hacia abajo).
           </div>
         </div>
       </aside>

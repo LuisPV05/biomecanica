@@ -1,18 +1,21 @@
+import csv
+import io
 import json
 import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 import physics
 
 DB_PATH = Path(__file__).parent / "reports.db"
 
-app = FastAPI(title="Biomecánica TFG API", version="1.0.0")
+app = FastAPI(title="Biomecánica TFG API", version="1.1.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -67,7 +70,7 @@ class LegExtensionRequest(BaseModel):
 
 @app.get("/api/health", response_model=HealthResponse)
 def health() -> HealthResponse:
-    return HealthResponse(status="ok", service="biomecanica-tfg", version="1.0.0")
+    return HealthResponse(status="ok", service="biomecanica-tfg", version="1.1.0")
 
 
 @app.get("/api/exercises")
@@ -137,14 +140,11 @@ def create_report(req: ReportRequest) -> ReportResponse:
 def list_reports() -> List[Dict[str, Any]]:
     conn = sqlite3.connect(DB_PATH)
     rows = conn.execute(
-        "SELECT id, created_at, exercise_id FROM reports ORDER BY id DESC LIMIT 50"
+        "SELECT id, created_at, exercise_id FROM reports ORDER BY id DESC LIMIT 100"
     ).fetchall()
     conn.close()
 
-    return [
-        {"id": r[0], "createdAt": r[1], "exerciseId": r[2]}
-        for r in rows
-    ]
+    return [{"id": r[0], "createdAt": r[1], "exerciseId": r[2]} for r in rows]
 
 
 @app.get("/api/reports/{report_id}")
@@ -165,3 +165,80 @@ def get_report(report_id: int) -> Dict[str, Any]:
         "exerciseId": row[2],
         "payload": json.loads(row[3]),
     }
+
+
+@app.delete("/api/reports/{report_id}")
+def delete_report(report_id: int) -> Dict[str, Any]:
+    conn = sqlite3.connect(DB_PATH)
+    cur = conn.execute("DELETE FROM reports WHERE id = ?", (report_id,))
+    deleted = cur.rowcount
+    conn.commit()
+    conn.close()
+
+    if deleted == 0:
+        raise HTTPException(status_code=404, detail="Report not found")
+
+    return {"deleted": True, "id": report_id}
+
+
+@app.get("/api/reports/{report_id}/csv")
+def export_report_csv(report_id: int) -> Response:
+    conn = sqlite3.connect(DB_PATH)
+    row = conn.execute(
+        "SELECT id, created_at, exercise_id, payload_json FROM reports WHERE id = ?",
+        (report_id,),
+    ).fetchone()
+    conn.close()
+
+    if row is None:
+        raise HTTPException(status_code=404, detail="Report not found")
+
+    payload = json.loads(row[3])
+    curve = payload.get("curve") or []
+    metrics = payload.get("metrics") or {}
+    params = payload.get("params") or {}
+
+    buf = io.StringIO()
+    writer = csv.writer(buf, delimiter=";")
+
+    writer.writerow(["Report ID", row[0]])
+    writer.writerow(["Created at", row[1]])
+    writer.writerow(["Exercise", row[2]])
+    writer.writerow([])
+
+    writer.writerow(["PARAMS"])
+    for k, v in params.items():
+        writer.writerow([k, v])
+    writer.writerow([])
+
+    writer.writerow(["METRICS"])
+    for k, v in metrics.items():
+        writer.writerow([k, v])
+    writer.writerow([])
+
+    if curve:
+        writer.writerow(["CURVE"])
+        keys = sorted({k for point in curve for k in point.keys()})
+        writer.writerow(keys)
+        for point in curve:
+            writer.writerow([point.get(k, "") for k in keys])
+
+    filename = f"informe_{report_id}.csv"
+    return Response(
+        content=buf.getvalue().encode("utf-8-sig"),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+@app.get("/api/stats")
+def stats() -> Dict[str, Any]:
+    conn = sqlite3.connect(DB_PATH)
+    total = conn.execute("SELECT COUNT(*) FROM reports").fetchone()[0]
+    rows = conn.execute(
+        "SELECT exercise_id, COUNT(*) FROM reports GROUP BY exercise_id"
+    ).fetchall()
+    conn.close()
+
+    by_exercise = {r[0]: r[1] for r in rows}
+    return {"totalReports": total, "byExercise": by_exercise}

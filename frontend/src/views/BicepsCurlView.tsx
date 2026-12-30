@@ -3,7 +3,12 @@ import { Canvas } from '@react-three/fiber';
 import { BicepsCurlScene } from '../components/BicepsCurlScene';
 import { TorqueChart } from '../components/TorqueChart';
 import { ZoomController, type ViewCommand } from '../components/ZoomController';
-import { defaultBicepsCurlParams } from '../physics/exercises/bicepsCurl';
+import { SaveReportButton } from '../components/SaveReportButton';
+import {
+  computeBicepsCurlCurve,
+  computeBicepsCurlTorque,
+  defaultBicepsCurlParams,
+} from '../physics/exercises/bicepsCurl';
 
 const INITIAL_CAMERA: [number, number, number] = [0.9, 1.5, 1.3];
 const INITIAL_TARGET: [number, number, number] = [0, 1.2, 0.1];
@@ -29,6 +34,26 @@ export function BicepsCurlView() {
     [angleDeg, dumbbellMassKg],
   );
 
+  const result = useMemo(() => computeBicepsCurlTorque(params), [params]);
+
+  const curve = useMemo(() => computeBicepsCurlCurve(params, 141), [params]);
+
+  const reportPayload = {
+    exerciseId: 'biceps',
+    params: { angleDeg, dumbbellMassKg },
+    metrics: {
+      muscleTorqueNm: result.muscleTorqueAlongAxis,
+      externalTorqueNm: result.externalTorqueAlongAxis,
+      effectiveMomentArmM: result.effectiveMomentArmM,
+      momentOfInertiaKgM2: result.momentOfInertiaKgM2,
+    },
+    curve: curve.map((c) => ({
+      angleDeg: c.angleDeg,
+      muscleTorqueNm: c.muscleTorqueNm,
+      momentArmM: c.momentArmM,
+    })),
+  };
+
   return (
     <main className="layout">
       <section className="viewport">
@@ -46,57 +71,24 @@ export function BicepsCurlView() {
           </Canvas>
 
           <div className="viewport-tools">
-            <button
-              type="button"
-              className="tool-btn"
-              title="Acercar"
-              onClick={() => sendViewCommand('in')}
-            >
-              +
-            </button>
-            <button
-              type="button"
-              className="tool-btn"
-              title="Alejar"
-              onClick={() => sendViewCommand('out')}
-            >
-              −
-            </button>
-            <button
-              type="button"
-              className="tool-btn tool-btn--wide"
-              title="Restablecer cámara"
-              onClick={() => sendViewCommand('reset')}
-            >
-              Reset
-            </button>
+            <button type="button" className="tool-btn" onClick={() => sendViewCommand('in')} title="Acercar">+</button>
+            <button type="button" className="tool-btn" onClick={() => sendViewCommand('out')} title="Alejar">−</button>
+            <button type="button" className="tool-btn tool-btn--wide" onClick={() => sendViewCommand('reset')} title="Restablecer">Reset</button>
           </div>
         </div>
       </section>
 
       <aside className="panel">
+        <SaveReportButton payload={reportPayload} filename="informe-biceps.json" />
+
         <label>
           Ángulo de flexión del codo: <strong>{angleDeg.toFixed(0)}°</strong>
-          <input
-            type="range"
-            min={0}
-            max={140}
-            step={1}
-            value={angleDeg}
-            onChange={(e) => setAngleDeg(Number(e.target.value))}
-          />
+          <input type="range" min={0} max={140} step={1} value={angleDeg} onChange={(e) => setAngleDeg(Number(e.target.value))} />
         </label>
 
         <label>
           Masa de la mancuerna: <strong>{dumbbellMassKg.toFixed(1)} kg</strong>
-          <input
-            type="range"
-            min={0}
-            max={40}
-            step={0.5}
-            value={dumbbellMassKg}
-            onChange={(e) => setDumbbellMassKg(Number(e.target.value))}
-          />
+          <input type="range" min={0} max={40} step={0.5} value={dumbbellMassKg} onChange={(e) => setDumbbellMassKg(Number(e.target.value))} />
         </label>
 
         <TorqueChart params={params} currentAngleDeg={angleDeg} />
