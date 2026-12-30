@@ -89,7 +89,7 @@ export function LegExtensionView() {
 
   const handleSaveReport = async () => {
     const payload = {
-      exerciseId: 'leg-extension',
+      exerciseId: 'legext',
       params: {
         platesMassKg,
         camAmplitudeM,
